@@ -57,4 +57,9 @@ public static final ModelLayerLocation BISON_LAYER = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(RileyMod.MODID, "truck_cargo_upgrade_layer"), "main");
     public static final ModelLayerLocation TRUCK_ARMOR_UPGRADE_LAYER = new ModelLayerLocation(
             ResourceLocation.fromNamespaceAndPath(RileyMod.MODID, "truck_armor_upgrade_layer"), "main");
+
+    public static final ModelLayerLocation AUGMENTATION_STATION_TABLE_LAYER = new ModelLayerLocation(
+            ResourceLocation.fromNamespaceAndPath(RileyMod.MODID, "augmentation_station_table_layer"), "main");
+    public static final ModelLayerLocation PLAYER_TABLE_LAYER = new ModelLayerLocation(
+            ResourceLocation.fromNamespaceAndPath(RileyMod.MODID, "player_table_layer"), "main");
 }

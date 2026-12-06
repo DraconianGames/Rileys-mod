@@ -37,6 +37,8 @@ public class ModEventBusClientEvents {
         event.registerLayerDefinition(RileyModModelLayers.TRUCK_ARMOR_UPGRADE_LAYER, TruckArmorUpgrade::createBodyLayer);
         event.registerLayerDefinition(RileyModModelLayers.SUMMONING_CIRCLE_LAYER, SummoningCircleModel::createBodyLayer);
         event.registerLayerDefinition(RileyModModelLayers.SKY_QUADSON_LAYER, SkyQuadsonModel::createBodyLayer);
+        event.registerLayerDefinition(RileyModModelLayers.AUGMENTATION_STATION_TABLE_LAYER, AugmentationStationTableModel::createBodyLayer);
+        event.registerLayerDefinition(RileyModModelLayers.PLAYER_TABLE_LAYER, PlayerTableModel::createBodyLayer);
 
 
     }

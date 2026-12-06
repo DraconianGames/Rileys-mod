@@ -116,6 +116,9 @@ public static final RegistryObject<EntityType<BisonEntity>> BISON =
     public static final RegistryObject<EntityType<TruckEntity>> TRUCK =
             ENTITY_TYPES.register("truck", ()-> EntityType.Builder.of(TruckEntity::new, MobCategory.CREATURE)
                     .sized(1f,1f).build("truck"));
+    public static final RegistryObject<EntityType<AugmentationStationTableEntity>> AUGMENTATION_STATION_TABLE_ENTITY =
+            ENTITY_TYPES.register("augmentation_station_table_entity", ()-> EntityType.Builder.of(AugmentationStationTableEntity::new, MobCategory.MISC)
+                    .sized(1.5f,1.5f).build("augmentation_station_table_entity"));
 
     public static void register(IEventBus eventBus){
         ENTITY_TYPES.register(eventBus);

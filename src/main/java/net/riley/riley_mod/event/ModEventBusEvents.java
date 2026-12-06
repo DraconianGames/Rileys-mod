@@ -30,7 +30,8 @@ public class ModEventBusEvents {
         event.put(RileyModEntities.MECHA_TERROR.get(), MechaTerrorEntity.createAttributes().build());
         event.put(RileyModEntities.TRISON.get(), TrisonEntity.createAttributes().build());
         event.put(RileyModEntities.TRISON_CART.get(), TrisonCartEntity.createAttributes().build());
-        event.put(RileyModEntities.TEST.get(), TrisonCartEntity.createAttributes().build());
+        event.put(RileyModEntities.TEST.get(), TestEntity.createAttributes().build());
+        event.put(RileyModEntities.AUGMENTATION_STATION_TABLE_ENTITY.get(), AugmentationStationTableEntity.createAttributes().build());
         event.put(RileyModEntities.MECHA_PARASITE.get(), MechaParasiteEntity.createAttributes().build());
         event.put(RileyModEntities.PARASITE_CARRIER.get(), ParasiteCarrierEntity.createAttributes().build());
         event.put(RileyModEntities.TRUCK.get(), TruckEntity.createAttributes().build());

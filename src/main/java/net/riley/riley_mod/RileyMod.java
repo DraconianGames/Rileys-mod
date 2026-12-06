@@ -141,6 +141,8 @@ public class RileyMod
             EntityRenderers.register(RileyModEntities.MECHA_TERROR.get(), MechaTerrorRenderer:: new);//TODO FINNISH the mecha terror
             EntityRenderers.register(RileyModEntities.MECHA_PARASITE.get(), MechaParasiteRenderer:: new);
             EntityRenderers.register(RileyModEntities.PARASITE_CARRIER.get(), ParasiteCarrierRenderer:: new);
+            EntityRenderers.register(RileyModEntities.AUGMENTATION_STATION_TABLE_ENTITY.get(), AugmentationStationTableRenderer:: new);
+
             event.enqueueWork(() -> {
                 MenuScreens.register(RileyModMenuTypes.SPECIAL_SPAWNER_MENU.get(), SpecialSpawnerScreen::new);
                 MenuScreens.register(RileyModMenuTypes.MACHINE_CORE_SCREEN_MENU.get(), MachineCoreScreen::new);
