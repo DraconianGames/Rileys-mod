@@ -20,8 +20,14 @@ import net.minecraft.world.phys.Vec3;
 
 public class AugmentationStationTableEntity extends BaseVehicleEntity {
 
+
     private static final double PIXELS_TO_BLOCKS = 1.0D / 16.0D;
     private static final double STANDING_PLAYER_EYE_HEIGHT = 1.62D;
+    private static final int ARM_TRANSITION_ANIMATION_TICKS = 55;
+    private static final int SCAN_ANIMATION_TICKS = 40;
+    private static final int STAB_ANIMATION_TICKS = 40;
+    private static final int MIN_RANDOM_SCAN_DELAY_TICKS = 160;
+    private static final int SCAN_INTERVAL_TICKS = 20 * 60 * 2;
 
     private static final Vec3 CAMERA_LOCAL_OFFSET = new Vec3(
             0.0D,
@@ -36,7 +42,18 @@ public class AugmentationStationTableEntity extends BaseVehicleEntity {
 
     private BlockPos anchorPos;
     private Direction facing;
+    private boolean wasOccupied = false;
+    private int currentAnimationEndTick = 0;
+    private int nextScanTick = 0;
+    private StationAnimation currentStationAnimation = StationAnimation.NONE;
 
+    private enum StationAnimation {
+        NONE,
+        UNFOLDING,
+        SCANNING,
+        STABBING,
+        FOLDING
+    }
 
     public final AnimationState foldedIdleAnimationState = new AnimationState();
     public final AnimationState unfoldArmAnimationState = new AnimationState();
@@ -196,7 +213,9 @@ public class AugmentationStationTableEntity extends BaseVehicleEntity {
             }
         }
 
-        this.updateAnimationStates();
+        if (this.level().isClientSide) {
+            this.updateAnimationStates();
+        }
     }
 
     private static float yawFromFacing(Direction facing) {
@@ -215,11 +234,171 @@ public class AugmentationStationTableEntity extends BaseVehicleEntity {
 
     @Override
     protected void updateAnimationStates() {
-        // Temporary default: keep the occupied idle animation active.
-        // Add other station states here later.
-        this.occupiedIdleAnimationState.animateWhen(true, this.tickCount);
+        boolean occupied = this.isVehicle();
+        boolean occupationChanged = occupied != this.wasOccupied;
+
+        if (occupationChanged) {
+            this.wasOccupied = occupied;
+
+            if (occupied) {
+                this.startUnfoldAnimation();
+            } else {
+                this.startFoldAnimation();
+            }
+
+            return;
+        }
+
+        if (this.currentStationAnimation != StationAnimation.NONE) {
+            if (this.tickCount >= this.currentAnimationEndTick) {
+                this.handleTimedAnimationFinished();
+            }
+
+            return;
+        }
+
+        if (occupied) {
+            if (this.nextScanTick > 0 && this.tickCount >= this.nextScanTick) {
+                this.startScanAnimation();
+                return;
+            }
+
+            this.startOccupiedIdleAnimation();
+        } else {
+            this.startFoldedIdleAnimation();
+        }
     }
 
+    private void handleTimedAnimationFinished() {
+        StationAnimation finishedAnimation = this.currentStationAnimation;
+        this.currentStationAnimation = StationAnimation.NONE;
+
+        if (finishedAnimation == StationAnimation.UNFOLDING) {
+            if (this.isVehicle()) {
+                this.startScanAnimation();
+            } else {
+                this.startFoldAnimation();
+            }
+
+            return;
+        }
+
+        if (finishedAnimation == StationAnimation.SCANNING) {
+            if (this.isVehicle()) {
+                this.scheduleNextScan();
+                this.startOccupiedIdleAnimation();
+            } else {
+                this.startFoldAnimation();
+            }
+
+            return;
+        }
+
+        if (finishedAnimation == StationAnimation.STABBING) {
+            if (this.isVehicle()) {
+                this.scheduleNextScan();
+                this.startOccupiedIdleAnimation();
+            } else {
+                this.startFoldAnimation();
+            }
+
+            return;
+        }
+
+        if (finishedAnimation == StationAnimation.FOLDING) {
+            if (this.isVehicle()) {
+                this.startUnfoldAnimation();
+            } else {
+                this.startFoldedIdleAnimation();
+            }
+
+            return;
+        }
+
+        if (this.isVehicle()) {
+            this.startOccupiedIdleAnimation();
+        } else {
+            this.startFoldedIdleAnimation();
+        }
+    }
+
+    private void startUnfoldAnimation() {
+        this.currentStationAnimation = StationAnimation.UNFOLDING;
+        this.currentAnimationEndTick = this.tickCount + ARM_TRANSITION_ANIMATION_TICKS;
+        this.nextScanTick = 0;
+        this.stopAllAnimationsExcept(this.unfoldArmAnimationState);
+        this.unfoldArmAnimationState.start(this.tickCount);
+    }
+
+    private void startFoldAnimation() {
+        this.currentStationAnimation = StationAnimation.FOLDING;
+        this.currentAnimationEndTick = this.tickCount + ARM_TRANSITION_ANIMATION_TICKS;
+        this.nextScanTick = 0;
+        this.stopAllAnimationsExcept(this.foldArmAnimationState);
+        this.foldArmAnimationState.start(this.tickCount);
+    }
+
+    private void startScanAnimation() {
+        if (!this.isVehicle()) {
+            return;
+        }
+
+        this.currentStationAnimation = StationAnimation.SCANNING;
+        this.currentAnimationEndTick = this.tickCount + SCAN_ANIMATION_TICKS;
+        this.nextScanTick = 0;
+        this.stopAllAnimationsExcept(this.scanAnimationState);
+        this.scanAnimationState.start(this.tickCount);
+    }
+
+    private void startOccupiedIdleAnimation() {
+        this.stopAllAnimationsExcept(this.occupiedIdleAnimationState);
+        this.occupiedIdleAnimationState.startIfStopped(this.tickCount);
+    }
+
+    private void startFoldedIdleAnimation() {
+        this.currentStationAnimation = StationAnimation.NONE;
+        this.currentAnimationEndTick = 0;
+        this.nextScanTick = 0;
+
+        this.foldArmAnimationState.stop();
+        this.unfoldArmAnimationState.stop();
+        this.occupiedIdleAnimationState.stop();
+        this.scanAnimationState.stop();
+        this.stabAnimationState.stop();
+
+        this.foldedIdleAnimationState.stop();
+        this.foldedIdleAnimationState.start(this.tickCount);
+    }
+
+    public boolean canPlayStabAnimation() {
+        return this.isVehicle()
+                && this.currentStationAnimation != StationAnimation.UNFOLDING
+                && this.currentStationAnimation != StationAnimation.SCANNING
+                && this.currentStationAnimation != StationAnimation.FOLDING;
+    }
+
+    public boolean playStabAnimation() {
+        if (!this.canPlayStabAnimation()) {
+            return false;
+        }
+
+        this.currentStationAnimation = StationAnimation.STABBING;
+        this.currentAnimationEndTick = this.tickCount + STAB_ANIMATION_TICKS;
+        this.nextScanTick = 0;
+        this.stopAllAnimationsExcept(this.stabAnimationState);
+        this.stabAnimationState.start(this.tickCount);
+        return true;
+    }
+
+    private void scheduleNextScan() {
+        this.nextScanTick = this.tickCount + SCAN_INTERVAL_TICKS;
+    }
+
+    private void stopAllAnimationsExcept(AnimationState animationState) {
+        if (this.foldedIdleAnimationState != animationState) {
+            this.foldedIdleAnimationState.stop();
+        }
+    }
     @Override
     public void travel(Vec3 travelVector) {
         this.setDeltaMovement(Vec3.ZERO);

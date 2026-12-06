@@ -136,7 +136,7 @@ public class AugmentationStationAnimationDefinitions {
             ))
             .build();
 //when menu opens, play once
-    public static final AnimationDefinition scan = AnimationDefinition.Builder.withLength(2.0F).looping()
+    public static final AnimationDefinition scan = AnimationDefinition.Builder.withLength(2.0F)
             .addAnimation("arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0.0F, KeyframeAnimations.degreeVec(0.0F, 0.0F, 0.0F), AnimationChannel.Interpolations.LINEAR),
                     new Keyframe(2.0F, KeyframeAnimations.degreeVec(0.0F, -360.0F, 0.0F), AnimationChannel.Interpolations.LINEAR)
